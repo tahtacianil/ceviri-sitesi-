@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hızlı Çeviri</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: #f4f6f9; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; }
+    .container { background: #fff; padding: 25px; border-radius: 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.08); width: 100%; max-width: 800px; }
+    h1 { text-align: center; color: #1e293b; margin-top: 0; font-size: 24px; }
+    .controls { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 15px; }
+    select { flex: 1; padding: 10px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 15px; background: #fff; cursor: pointer; }
+    .swap-btn { background: #e2e8f0; border: none; padding: 10px 14px; border-radius: 8px; cursor: pointer; font-size: 16px; transition: 0.2s; }
+    .swap-btn:hover { background: #cbd5e1; }
+    .boxes { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+    @media (max-width: 600px) { .boxes { grid-template-columns: 1fr; } }
+    textarea { width: 100%; height: 180px; padding: 14px; border-radius: 10px; border: 1px solid #cbd5e1; font-size: 16px; resize: none; outline: none; }
+    textarea:focus { border-color: #3b82f6; }
+    textarea[readonly] { background: #f8fafc; color: #334155; }
+    .actions { display: flex; justify-content: space-between; align-items: center; margin-top: 15px; }
+    .translate-btn { background: #2563eb; color: #fff; border: none; padding: 12px 28px; border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer; transition: 0.2s; }
+    .translate-btn:hover { background: #1d4ed8; }
+    .copy-btn { background: #10b981; color: #fff; border: none; padding: 12px 20px; border-radius: 8px; font-size: 14px; cursor: pointer; }
+    .copy-btn:hover { background: #059669; }
+    .status { font-size: 13px; color: #64748b; margin-top: 8px; text-align: right; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>Ücretsiz Çeviri Aracı</h1>
+  
+  <div class="controls">
+    <select id="sourceLang">
+      <option value="tr">Türkçe</option>
+      <option value="en" selected>İngilizce</option>
+      <option value="de">Almanca</option>
+      <option value="fr">Fransızca</option>
+      <option value="es">İspanyolca</option>
+      <option value="it">İtalyanca</option>
+      <option value="ru">Rusça</option>
+    </select>
+
+    <button class="swap-btn" onclick="swapLanguages()" title="Dilleri Değiştir">⇄</button>
+
+    <select id="targetLang">
+      <option value="tr" selected>Türkçe</option>
+      <option value="en">İngilizce</option>
+      <option value="de">Almanca</option>
+      <option value="fr">Fransızca</option>
+      <option value="es">İspanyolca</option>
+      <option value="it">İtalyanca</option>
+      <option value="ru">Rusça</option>
+    </select>
+  </div>
+
+  <div class="boxes">
+    <textarea id="inputText" placeholder="Çevirmek istediğiniz metni buraya yazın..."></textarea>
+    <textarea id="outputText" placeholder="Çeviri burada görünecek..." readonly></textarea>
+  </div>
+
+  <div class="actions">
+    <button class="translate-btn" onclick="translateText()">Çevir</button>
+    <button class="copy-btn" onclick="copyResult()">Sonucu Kopyala</button>
+  </div>
+  <div class="status" id="statusText">Hazır</div>
+</div>
+
+<script>
+  function swapLanguages() {
+    const source = document.getElementById("sourceLang");
+    const target = document.getElementById("targetLang");
+    const temp = source.value;
+    source.value = target.value;
+    target.value = temp;
+
+    const input = document.getElementById("inputText");
+    const output = document.getElementById("outputText");
+    if (output.value) {
+      input.value = output.value;
+      output.value = "";
+    }
+  }
+
+  async function translateText() {
+    const text = document.getElementById("inputText").value.trim();
+    const source = document.getElementById("sourceLang").value;
+    const target = document.getElementById("targetLang").value;
+    const output = document.getElementById("outputText");
+    const status = document.getElementById("statusText");
+
+    if (!text) {
+      status.innerText = "Lütfen önce bir metin girin.";
+      return;
+    }
+
+    if (source === target) {
+      output.value = text;
+      return;
+    }
+
+    status.innerText = "Çevriliyor...";
+    try {
+      const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${source}|${target}`;
+      const response = await fetch(url);
+      const data = await response.json();
+
+      if (data.responseData && data.responseData.translatedText) {
+        output.value = data.responseData.translatedText;
+        status.innerText = "Çeviri tamamlandı.";
+      } else {
+        status.innerText = "Çeviri yapılamadı, tekrar deneyin.";
+      }
+    } catch (error) {
+      status.innerText = "Bağlantı hatası oluştu.";
+    }
+  }
+
+  function copyResult() {
+    const output = document.getElementById("outputText");
+    if (!output.value) return;
+    navigator.clipboard.writeText(output.value);
+    document.getElementById("statusText").innerText = "Panoya kopyalandı!";
+  }
+</script>
+
+</body>
+</html>
